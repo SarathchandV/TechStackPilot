@@ -51,6 +51,16 @@ export default function Dashboard() {
   // Fetch products
   const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products", searchQuery, selectedCategory],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchQuery) params.append('search', searchQuery);
+      if (selectedCategory && selectedCategory !== 'all') params.append('categoryId', selectedCategory);
+      
+      const url = `/api/products${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
+    },
     retry: false,
   });
 
@@ -76,7 +86,7 @@ export default function Dashboard() {
     <div className="flex flex-col min-h-screen" style={{ backgroundColor: 'hsl(var(--surface))' }}>
       {/* Navigation */}
       <Navigation 
-        cartItemCount={cartItems?.length || 0}
+        cartItemCount={Array.isArray(cartItems) ? cartItems.length : 0}
         onCartClick={() => setIsCartOpen(true)}
         data-testid="navigation-main"
       />
@@ -114,7 +124,7 @@ export default function Dashboard() {
             <div className="mb-6">
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Categories</h3>
               <ul className="space-y-1">
-                {categories?.map((category: any) => (
+                {Array.isArray(categories) && categories.map((category: any) => (
                   <li key={category.id}>
                     <button
                       onClick={() => setSelectedCategory(category.id)}
@@ -176,7 +186,7 @@ export default function Dashboard() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
-                  {categories?.map((category: any) => (
+                  {Array.isArray(categories) && categories.map((category: any) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
                     </SelectItem>

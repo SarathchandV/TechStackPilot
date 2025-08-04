@@ -1,8 +1,38 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, Users, TrendingUp, Shield } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import ProductCard from "@/components/product-card";
+import { ShoppingCart, Users, TrendingUp, Shield, Search, Package, Star } from "lucide-react";
 
 export default function Landing() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
+  // Fetch categories
+  const { data: categories = [] } = useQuery({
+    queryKey: ["/api/categories"],
+    retry: false,
+  });
+
+  // Fetch products
+  const { data: products = [], isLoading: productsLoading } = useQuery({
+    queryKey: ["/api/products", searchQuery, selectedCategory],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchQuery) params.append('search', searchQuery);
+      if (selectedCategory && selectedCategory !== 'all') params.append('categoryId', selectedCategory);
+      
+      const url = `/api/products${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
+    },
+    retry: false,
+  });
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: 'hsl(var(--surface))' }}>
       {/* Header */}
@@ -46,55 +76,132 @@ export default function Landing() {
           </Button>
         </div>
 
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
-          <Card className="text-center shadow-material-1">
-            <CardContent className="pt-6">
-              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                <ShoppingCart className="w-6 h-6 text-primary" />
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Smart Procurement</h3>
-              <p className="text-gray-600 text-sm">
-                Intelligent ordering system with predictive analytics and automated reordering.
-              </p>
-            </CardContent>
-          </Card>
+        {/* Stats Section */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
+          <div className="text-center">
+            <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <Package className="w-6 h-6 text-primary" />
+            </div>
+            <div className="text-2xl font-bold text-gray-900" data-testid="text-stat-products">{products.length}+</div>
+            <div className="text-sm text-gray-500">Products Available</div>
+          </div>
+          
+          <div className="text-center">
+            <div className="w-12 h-12 bg-secondary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <Users className="w-6 h-6 text-secondary" />
+            </div>
+            <div className="text-2xl font-bold text-gray-900" data-testid="text-stat-vendors">4+</div>
+            <div className="text-sm text-gray-500">Trusted Vendors</div>
+          </div>
+          
+          <div className="text-center">
+            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <Star className="w-6 h-6 text-green-600" />
+            </div>
+            <div className="text-2xl font-bold text-gray-900" data-testid="text-stat-fresh">{products.filter((p: any) => p.isFresh).length}+</div>
+            <div className="text-sm text-gray-500">Fresh Items</div>
+          </div>
+          
+          <div className="text-center">
+            <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <TrendingUp className="w-6 h-6 text-accent" />
+            </div>
+            <div className="text-2xl font-bold text-gray-900" data-testid="text-stat-categories">{categories.length}+</div>
+            <div className="text-sm text-gray-500">Categories</div>
+          </div>
+        </div>
 
-          <Card className="text-center shadow-material-1">
-            <CardContent className="pt-6">
-              <div className="w-12 h-12 bg-secondary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                <Users className="w-6 h-6 text-secondary" />
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Trusted Network</h3>
-              <p className="text-gray-600 text-sm">
-                Access to verified vendors with quality guarantees and competitive pricing.
-              </p>
-            </CardContent>
-          </Card>
+        {/* Products Showcase */}
+        <div className="mb-16">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4" data-testid="text-products-title">
+              Featured Products
+            </h2>
+            <p className="text-lg text-gray-600" data-testid="text-products-description">
+              Browse our premium selection from trusted vendors
+            </p>
+          </div>
 
-          <Card className="text-center shadow-material-1">
-            <CardContent className="pt-6">
-              <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                <TrendingUp className="w-6 h-6 text-accent" />
+          {/* Search and Filter */}
+          <div className="mb-8">
+            <div className="flex flex-col sm:flex-row gap-4 max-w-2xl mx-auto">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  type="search"
+                  placeholder="Search products..."
+                  className="pl-10"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  data-testid="input-search"
+                />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Cost Optimization</h3>
-              <p className="text-gray-600 text-sm">
-                Advanced analytics to track spending and identify cost-saving opportunities.
-              </p>
-            </CardContent>
-          </Card>
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="w-full sm:w-48" data-testid="select-category">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {Array.isArray(categories) && categories.map((category: any) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
 
-          <Card className="text-center shadow-material-1">
-            <CardContent className="pt-6">
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-                <Shield className="w-6 h-6 text-green-600" />
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Enterprise Security</h3>
-              <p className="text-gray-600 text-sm">
-                Bank-level security with role-based access control and audit trails.
-              </p>
-            </CardContent>
-          </Card>
+          {/* Products Grid */}
+          {productsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="space-y-4">
+                  <div className="h-48 w-full rounded-lg bg-gray-200 animate-pulse"></div>
+                  <div className="h-4 w-3/4 bg-gray-200 animate-pulse rounded"></div>
+                  <div className="h-4 w-1/2 bg-gray-200 animate-pulse rounded"></div>
+                  <div className="h-8 w-full bg-gray-200 animate-pulse rounded"></div>
+                </div>
+              ))}
+            </div>
+          ) : products && products.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" data-testid="grid-products">
+              {products.slice(0, 8).map((product: any) => (
+                <div key={product.id} className="relative group">
+                  <ProductCard product={product} />
+                  {/* Login overlay for cart functionality */}
+                  <div 
+                    className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors cursor-pointer rounded-lg flex items-end justify-center pb-4 opacity-0 group-hover:opacity-100"
+                    onClick={() => window.location.href = '/api/login'}
+                  >
+                    <div className="bg-white shadow-lg rounded-lg px-4 py-2 text-sm text-gray-700 font-medium">
+                      Login to add to cart
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12" data-testid="empty-state-products">
+              <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No products found</h3>
+              <p className="text-gray-500">Try adjusting your search or filter criteria.</p>
+            </div>
+          )}
+
+          {/* View All Products CTA */}
+          {products && products.length > 8 && (
+            <div className="mt-12 text-center">
+              <Button 
+                size="lg"
+                onClick={() => window.location.href = '/api/login'}
+                className="bg-primary hover:bg-primary-dark text-white"
+                data-testid="button-view-all"
+              >
+                View All {products.length} Products
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* CTA Section */}
